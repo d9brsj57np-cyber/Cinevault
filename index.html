@@ -1,0 +1,3529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CineVault" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>CineVault — Personal Movie Catalog</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b0f17'/%3E%3Ccircle cx='52' cy='90' r='18' fill='%23ef4444'/%3E%3Ccircle cx='90' cy='90' r='18' fill='%2310b981'/%3E%3Ccircle cx='128' cy='90' r='18' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-base: #0b0f17;
+      --bg-surface: #131a26;
+      --bg-elevated: #192232;
+      --bg-input: #0e1420;
+      --border: #1e293b;
+      --border-light: #2d3b52;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-emerald: #10b981;
+      --accent-emerald-hover: #059669;
+      --accent-emerald-bright: #34d399;
+      --accent-sky: #38bdf8;
+      --accent-red: #ef4444;
+      --accent-gold: #f59e0b;
+      --pill-border: #232d42;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.45);
+      --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.85);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      max-width: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    a {
+      color: var(--accent-sky);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
+    }
+
+    /* 1. Minimalist Sticky Top Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 15, 23, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + var(--safe-top)) 16px 10px;
+    }
+
+    .header-inner {
+      max-width: 1340px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .brand-dots span {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .brand-dots .dot-red { background: var(--accent-red); }
+    .brand-dots .dot-emerald { background: var(--accent-emerald); }
+    .brand-dots .dot-sky { background: #3b82f6; }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .menu-trigger-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-size: 19px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .menu-trigger-btn:hover {
+      background: var(--bg-elevated);
+      border-color: var(--accent-emerald);
+    }
+
+    /* 2. Slide-Over Side Drawer Menu */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(5, 8, 14, 0.78);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 95;
+      width: min(340px, 88vw);
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border);
+      box-shadow: -16px 0 44px rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .side-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-elevated);
+    }
+
+    .drawer-header-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .drawer-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .drawer-status-row {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .save-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tmdb-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tmdb-badge.connected {
+      color: var(--accent-sky);
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+
+    /* Moved Two Info Boxes Inside Side Drawer */
+    .drawer-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .drawer-stat-box {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .drawer-stat-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .drawer-stat-value {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .drawer-stat-sub {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      line-height: 1.3;
+    }
+
+    .drawer-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .drawer-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .view-switcher-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-base);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .view-switch-btn {
+      height: 36px;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .view-switch-btn.active {
+      background: var(--bg-elevated);
+      color: var(--accent-emerald);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .drawer-action-btn {
+      width: 100%;
+      justify-content: flex-start;
+      min-height: 42px;
+      padding: 0 14px;
+      font-size: 13.5px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent-emerald);
+      color: #03150e;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-emerald-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--border-light);
+    }
+
+    .btn-sky {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-sky);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-sky:hover {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .btn-emerald-soft {
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--accent-emerald);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-emerald-soft:hover {
+      background: rgba(16, 185, 129, 0.22);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.32);
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.24);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 14px 16px calc(44px + var(--safe-bottom));
+    }
+
+    /* Live Batch Progress Bar */
+    .batch-progress-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(56, 189, 248, 0.1));
+      border: 1px solid rgba(16, 185, 129, 0.38);
+      border-radius: var(--radius-lg);
+      padding: 11px 15px;
+      margin-bottom: 14px;
+    }
+
+    .batch-progress-bar.visible {
+      display: flex;
+    }
+
+    .batch-progress-info {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .batch-progress-text {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--bg-base);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-emerald), var(--accent-sky));
+      transition: width 0.2s ease;
+    }
+
+    /* 3. Streamlined Main Screen: Single Compact Total Movies Card */
+    .total-summary-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 13px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .total-summary-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .total-summary-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .total-summary-sub {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .total-summary-count {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    /* Compact Search & Filter Bar */
+    .controls-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-wrap {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+      font-size: 14px;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      padding: 0 32px 0 34px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent-emerald);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 16px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-clear.visible {
+      display: flex;
+    }
+
+    .filter-toolbar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-drawer-toggle {
+      height: 40px;
+      background: var(--bg-input);
+      border: 1px solid var(--pill-border);
+      border-radius: 999px;
+      color: var(--text-primary);
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .filter-drawer-toggle:hover {
+      border-color: var(--border-light);
+    }
+
+    .filter-drawer-toggle.active,
+    .filter-drawer-toggle.has-filters {
+      border-color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--accent-emerald-bright);
+    }
+
+    .filter-badge-count {
+      background: var(--accent-emerald);
+      color: #03150e;
+      font-size: 11px;
+      font-weight: 800;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .filter-chevron {
+      font-size: 10px;
+      transition: transform 0.2s ease;
+      display: inline-block;
+    }
+
+    .filter-drawer-toggle.open .filter-chevron {
+      transform: rotate(180deg);
+    }
+
+    .reset-pill-btn {
+      height: 40px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 999px;
+      color: #fca5a5;
+      padding: 0 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .reset-pill-btn.visible {
+      display: inline-flex;
+    }
+
+    .reset-pill-btn:hover {
+      background: rgba(239, 68, 68, 0.2);
+    }
+
+    .control-select {
+      flex: 1 1 150px;
+      min-width: 0;
+      height: 40px;
+      background: var(--bg-input);
+      border: 1px solid var(--pill-border);
+      border-radius: 999px;
+      color: var(--text-primary);
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+    }
+
+    .control-select:focus {
+      outline: none;
+      border-color: var(--accent-emerald);
+    }
+
+    /* Expandable Pill Filter Drawer */
+    .filter-expand-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .filter-expand-panel.open {
+      grid-template-rows: 1fr;
+    }
+
+    .filter-expand-inner {
+      overflow: hidden;
+    }
+
+    .filter-drawer-content {
+      padding-top: 12px;
+      margin-top: 2px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .filter-group-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .filter-pill {
+      background: var(--bg-input);
+      border: 1px solid var(--pill-border);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--border-light);
+      color: var(--text-primary);
+    }
+
+    .filter-pill.active {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: var(--accent-emerald);
+      color: var(--accent-emerald-bright);
+      font-weight: 700;
+    }
+
+    .filter-divider {
+      height: 1px;
+      background: var(--border);
+      border: none;
+      margin: 2px 0;
+    }
+
+    /* 5. GRID VIEW — Strict 2:3 Portrait Poster Ratios */
+    .movies-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 14px;
+    }
+
+    .movie-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .movie-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent-emerald);
+    }
+
+    .grid-poster-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      background-color: var(--bg-elevated);
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px;
+    }
+
+    .grid-poster-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .grid-poster-img.loaded {
+      opacity: 1;
+    }
+
+    .grid-poster-box::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: linear-gradient(180deg, rgba(11, 15, 23, 0.15) 0%, rgba(11, 15, 23, 0) 40%, rgba(11, 15, 23, 0.92) 100%);
+      pointer-events: none;
+    }
+
+    .grid-poster-box.has-poster::after {
+      display: none;
+    }
+
+    /* Watched Visual Marker on Grid Card */
+    .watch-badge-grid {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 5;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    }
+
+    .watch-badge-grid.watched {
+      background: var(--accent-emerald);
+      border: 1.5px solid #6ee7b7;
+      color: #03150e;
+    }
+
+    .watch-badge-grid.unwatched {
+      background: rgba(11, 15, 23, 0.62);
+      border: 1.5px solid rgba(241, 245, 249, 0.55);
+      color: rgba(241, 245, 249, 0.85);
+    }
+
+    .watch-badge-grid:hover {
+      transform: scale(1.1);
+    }
+
+    .poster-fallback-center {
+      position: relative;
+      z-index: 3;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      opacity: 0.92;
+    }
+
+    .poster-fallback-icon {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .poster-fallback-initials {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.92);
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .poster-fallback-bottom {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .grid-poster-box.has-poster .poster-fallback-center,
+    .grid-poster-box.has-poster .poster-fallback-bottom {
+      display: none;
+    }
+
+    .poster-fallback-year {
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    .poster-fallback-title {
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.22;
+      color: #fff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-body {
+      padding: 10px 11px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .card-movie-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-primary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-movie-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-genres {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 3px;
+    }
+
+    .genre-tag {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .collection-tag {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: var(--accent-emerald-bright);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    /* LIST VIEW — EXACT 2:3 PORTRAIT POSTER LOCK (48px x 72px) */
+    .movies-grid.list-view {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .list-row-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .list-row-card:hover {
+      border-color: var(--accent-emerald);
+      background: var(--bg-elevated);
+    }
+
+    .list-view-poster {
+      width: 48px;
+      height: 72px;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+      flex-shrink: 0;
+      border-radius: 6px;
+      background-color: var(--bg-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: block;
+    }
+
+    .list-view-poster-fallback {
+      width: 48px;
+      height: 72px;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+      flex-shrink: 0;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      text-align: center;
+      padding: 4px 2px;
+      color: rgba(255, 255, 255, 0.92);
+      overflow: hidden;
+    }
+
+    .list-view-poster-fallback .fb-icon {
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .list-view-poster-fallback .fb-init {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+
+    .list-row-content {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .list-row-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .list-row-year {
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .list-row-meta {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .list-row-genres {
+      font-size: 11.5px;
+      color: var(--accent-sky);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .watch-badge-list {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .watch-badge-list.watched {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1.5px solid var(--accent-emerald);
+      color: var(--accent-emerald-bright);
+    }
+
+    .watch-badge-list.unwatched {
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-light);
+      color: var(--text-muted);
+    }
+
+    .watch-badge-list:hover {
+      transform: scale(1.08);
+    }
+
+    /* Quick Collection Chips in Form */
+    .quick-collection-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .quick-col-chip {
+      background: var(--bg-input);
+      border: 1px solid var(--pill-border);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .quick-col-chip.selected {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: var(--accent-emerald);
+      color: var(--accent-emerald-bright);
+    }
+
+    /* Toggle Switch for Watched Status */
+    .watch-toggle-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .switch-pill {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-light);
+      border-radius: 999px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .switch-pill::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    input[type="checkbox"]:checked + .switch-pill {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: var(--accent-emerald);
+    }
+
+    input[type="checkbox"]:checked + .switch-pill::after {
+      transform: translateX(20px);
+      background: var(--accent-emerald-bright);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-light);
+      border-radius: var(--radius-lg);
+      color: var(--text-secondary);
+      display: none;
+    }
+
+    .empty-state.visible {
+      display: block;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(5, 8, 14, 0.84);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-modal);
+      overflow: hidden;
+      animation: modalIn 0.16s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-elevated);
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--bg-base);
+      color: var(--text-secondary);
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px calc(12px + var(--safe-bottom));
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .form-control {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      padding: 9px 11px;
+      font-size: 14px;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--accent-emerald);
+    }
+
+    textarea.form-control {
+      min-height: 74px;
+      resize: vertical;
+    }
+
+    .input-with-btn {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .input-with-btn .form-control {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* TMDB Candidate Picker List inside Add/Edit Modal */
+    .tmdb-candidates-box {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+    }
+
+    .tmdb-candidates-box.visible {
+      display: flex;
+    }
+
+    .tmdb-candidate-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      text-align: left;
+      color: var(--text-primary);
+    }
+
+    .tmdb-candidate-item:hover {
+      border-color: var(--accent-emerald);
+      background: var(--bg-elevated);
+    }
+
+    .tmdb-candidate-thumb {
+      width: 32px;
+      height: 48px;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+      border-radius: 4px;
+      flex-shrink: 0;
+      background: var(--bg-elevated);
+    }
+
+    /* Poster Preview Row in Add/Edit Modal */
+    .poster-editor-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .poster-preview-thumb {
+      width: 64px;
+      height: 96px;
+      aspect-ratio: 2 / 3;
+      border-radius: 6px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .poster-editor-controls {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Checkbox Row */
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent-emerald);
+      cursor: pointer;
+    }
+
+    /* Status Box inside TMDB Modal */
+    .status-alert {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      line-height: 1.45;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: none;
+    }
+
+    .status-alert.visible {
+      display: block;
+    }
+
+    .status-alert.success {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.1);
+      color: #6ee7b7;
+    }
+
+    .status-alert.error {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.1);
+      color: #fca5a5;
+    }
+
+    /* Detail View */
+    .detail-hero {
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      border: 1px solid var(--border);
+      background: var(--bg-base);
+    }
+
+    .detail-poster {
+      width: 84px;
+      height: 126px;
+      aspect-ratio: 2 / 3;
+      border-radius: 6px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: var(--bg-elevated);
+    }
+
+    .detail-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .meta-item.full {
+      grid-column: 1 / -1;
+    }
+
+    .meta-key {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .meta-val {
+      font-size: 13.5px;
+      color: var(--text-primary);
+    }
+
+    .data-card {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .data-card h4 {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .data-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .data-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(20px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--accent-emerald);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      z-index: 200;
+      opacity: 0;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+      pointer-events: none;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Mobile Responsive Layout */
+    @media (max-width: 640px) {
+      .app-header {
+        padding: calc(10px + var(--safe-top)) 14px 10px;
+      }
+      .brand-title {
+        font-size: 19px;
+      }
+      .movies-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .modal-backdrop {
+        padding: 0;
+        align-items: flex-end;
+      }
+      .modal-dialog {
+        max-height: 92vh;
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+        border-bottom: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Minimalist Sticky Top Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-left">
+        <div class="brand-dots" aria-hidden="true">
+          <span class="dot-red"></span>
+          <span class="dot-emerald"></span>
+          <span class="dot-sky"></span>
+        </div>
+        <div class="brand-title">CineVault</div>
+      </div>
+      <button type="button" class="menu-trigger-btn" id="openDrawerBtn" aria-label="Open menu" aria-expanded="false" aria-controls="sideDrawer">☰</button>
+    </div>
+  </header>
+
+  <!-- 2. Slide-Over Side Drawer Menu -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="side-drawer" id="sideDrawer" role="dialog" aria-modal="true" aria-label="CineVault Menu">
+    <div class="drawer-header">
+      <span class="drawer-header-title">Menu</span>
+      <button type="button" class="modal-close" id="closeDrawerBtn" aria-label="Close menu">✕</button>
+    </div>
+    <div class="drawer-body">
+      <!-- Status Badges -->
+      <div class="drawer-status-row">
+        <span class="tmdb-badge" id="tmdbHeaderStatus">TMDB: Not Set</span>
+        <span class="save-badge" id="saveIndicator">✓ Saved</span>
+      </div>
+
+      <!-- Two Moved Info Boxes at Top of Side Drawer -->
+      <div class="drawer-stats-grid" aria-label="Catalog Completion Metrics">
+        <div class="drawer-stat-box">
+          <span class="drawer-stat-label">Metadata Complete</span>
+          <span class="drawer-stat-value" id="statMetaComplete">0/0</span>
+          <span class="drawer-stat-sub">Year, Director &amp; Genres</span>
+        </div>
+        <div class="drawer-stat-box">
+          <span class="drawer-stat-label">Posters Added</span>
+          <span class="drawer-stat-value" id="statPosters">0/0</span>
+          <span class="drawer-stat-sub">2:3 portrait artwork</span>
+        </div>
+      </div>
+
+      <!-- View Mode Toggle -->
+      <div class="drawer-section">
+        <span class="drawer-section-label">View Mode</span>
+        <div class="view-switcher-group" role="group" aria-label="Catalog View Mode">
+          <button type="button" class="view-switch-btn active" id="gridViewSwitchBtn">⊞ Grid View</button>
+          <button type="button" class="view-switch-btn" id="listViewSwitchBtn">☰ List View</button>
+        </div>
+      </div>
+
+      <!-- Library Actions -->
+      <div class="drawer-section">
+        <span class="drawer-section-label">Library Actions</span>
+        <button type="button" class="btn btn-primary drawer-action-btn" id="openAddModalBtn">+ Add Movie</button>
+    <!-- Compact Search & Expandable Pill Filter Drawer -->
+    <section class="controls-panel" aria-label="Search and Filters">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="searchInput" class="search-input" placeholder="Search title, director, collection, genre, year..." autocomplete="off" />
+        <button type="button" id="searchClearBtn" class="search-clear" aria-label="Clear search">×</button>
+      </div>
+
+      <div class="filter-toolbar-row">
+        <button type="button" id="filterDrawerToggleBtn" class="filter-drawer-toggle" aria-expanded="false" aria-controls="filterExpandPanel">
+          <span>🎛 Filters</span>
+          <span class="filter-badge-count" id="activeFilterCountBadge" style="display:none;">0</span>
+          <span class="filter-chevron">▼</span>
+        </button>
+
+        <button type="button" id="resetFiltersPillBtn" class="reset-pill-btn">✕ Reset</button>
+
+        <select id="sortSelect" class="control-select" aria-label="Sort movies">
+          <option value="title-asc">Sort: Title (A–Z)</option>
+          <option value="title-desc">Sort: Title (Z–A)</option>
+          <option value="year-desc">Sort: Year (Newest)</option>
+          <option value="year-asc">Sort: Year (Oldest)</option>
+          <option value="recent">Sort: Recently Added</option>
+        </select>
+      </div>
+
+      <div class="filter-expand-panel" id="filterExpandPanel">
+        <div class="filter-expand-inner">
+          <div class="filter-drawer-content">
+            <!-- 1. COLLECTIONS (Top Priority Group) -->
+            <div class="filter-group">
+              <span class="filter-group-label">Collections</span>
+              <div class="pill-row" id="collectionFilterPills"></div>
+            </div>
+
+            <!-- 2. WATCH STATUS -->
+            <div class="filter-group">
+              <span class="filter-group-label">Watch Status</span>
+              <div class="pill-row" id="watchFilterPills">
+                <button type="button" class="filter-pill active" data-watch-filter="all">All</button>
+                <button type="button" class="filter-pill" data-watch-filter="watched">Watched</button>
+                <button type="button" class="filter-pill" data-watch-filter="unwatched">Unwatched</button>
+              </div>
+            </div>
+
+            <!-- 3. GENRES -->
+            <div class="filter-group">
+              <span class="filter-group-label">Genres</span>
+              <div class="pill-row" id="genreFilterPills"></div>
+            </div>
+
+            <!-- 4. Subtle Horizontal Divider -->
+            <hr class="filter-divider" />
+
+            <!-- 5. LIBRARY STATUS (Bottom Maintenance Group) -->
+            <div class="filter-group">
+              <span class="filter-group-label">Library Status</span>
+              <div class="pill-row" id="libraryStatusPills">
+                <button type="button" class="filter-pill active" data-lib-filter="all">All</button>
+                <button type="button" class="filter-pill" data-lib-filter="missing-meta">Missing Metadata</button>
+                <button type="button" class="filter-pill" data-lib-filter="missing-poster">Missing Poster</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Movie Catalog Container (Grid or List View) -->
+    <section class="movies-grid" id="moviesGrid" aria-live="polite"></section>
+
+    <!-- Empty State -->
+    <div class="empty-state" id="emptyState">
+      <h3>No movies match your filters</h3>
+      <p>Try clearing your search or resetting active filter dropdowns.</p>
+      <button type="button" class="btn btn-secondary" id="emptyResetBtn" style="margin-top:10px;">Reset Filters</button>
+    </div>
+  </main>
+
+  <!-- TMDB Settings Modal -->
+  <div class="modal-backdrop" id="tmdbSettingsModal" role="dialog" aria-modal="true" aria-labelledby="tmdbSettingsTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="tmdbSettingsTitle">TMDB Metadata &amp; Poster Settings</h2>
+        <button type="button" class="modal-close" data-close="tmdbSettingsModal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0; font-size:13px; color:var(--text-secondary);">
+          Connect your free <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">TMDB API Key or Read Access Token</a> to automatically enrich missing Release Years, Directors, Genres, Overview Notes, and 2:3 Posters.
+        </p>
+
+        <div class="form-group">
+          <label class="form-label" for="tmdbKeyInput">TMDB v3 API Key (32-char hex) or v4 Read Access Token (JWT Bearer)</label>
+          <input type="text" id="tmdbKeyInput" class="form-control" placeholder="Paste your TMDB v3 API key or v4 Bearer token..." autocomplete="off" spellcheck="false" />
+          <span id="tmdbAuthTypeHint" style="font-size:11.5px; color:var(--text-muted);">Detected format: None</span>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="tmdbIncludePostersCheck" checked />
+          <span>Also fetch missing 2:3 posters from TMDB</span>
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="tmdbOverwriteCheck" />
+          <span>Overwrite existing fields during batch enrichment (off = non-destructive)</span>
+        </label>
+
+        <div class="status-alert" id="tmdbTestStatus"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="testTmdbBtn">Test Connection</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-secondary" data-close="tmdbSettingsModal">Close</button>
+          <button type="button" class="btn btn-primary" id="saveTmdbSettingsBtn">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Movie Modal -->
+  <div class="modal-backdrop" id="movieFormModal" role="dialog" aria-modal="true" aria-labelledby="movieFormModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="movieFormModalTitle">Add Movie</h2>
+        <button type="button" class="modal-close" data-close="movieFormModal" aria-label="Close">×</button>
+      </div>
+      <form id="movieForm" class="modal-body">
+        <input type="hidden" id="formMovieId" />
+        <input type="hidden" id="formTmdbId" />
+
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label" for="formTitle">Movie Title *</label>
+            <div class="input-with-btn">
+              <input type="text" id="formTitle" class="form-control" required placeholder="e.g., Dune: Part Two" />
+              <button type="button" class="btn btn-emerald-soft" id="formAutoFillTmdbBtn">✨ Auto-Fill from TMDB</button>
+            </div>
+          </div>
+
+          <div class="tmdb-candidates-box full" id="tmdbCandidatesBox"></div>
+
+          <div class="form-group">
+            <label class="form-label" for="formYear">Release Year</label>
+            <input type="number" id="formYear" class="form-control" min="1888" max="2035" placeholder="e.g., 2024" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="formDirector">Director</label>
+            <input type="text" id="formDirector" class="form-control" placeholder="e.g., Denis Villeneuve" />
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label" for="formGenres">Genres (comma-separated)</label>
+            <input type="text" id="formGenres" class="form-control" placeholder="e.g., Sci-Fi, Adventure, Drama" />
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label" for="formCollections">Collection(s) (comma-separated)</label>
+            <input type="text" id="formCollections" class="form-control" placeholder="e.g., Marvel, X-Men, John Wick" />
+            <div class="quick-collection-chips" id="formQuickCollectionChips"></div>
+          </div>
+
+          <div class="form-group full">
+            <label class="watch-toggle-card" for="formWatched">
+              <div>
+                <div style="font-size:13.5px; font-weight:700; color:var(--text-primary);">Watched Status</div>
+                <div style="font-size:11.5px; color:var(--text-secondary);">Mark this title as watched in your catalog</div>
+              </div>
+              <input type="checkbox" id="formWatched" style="display:none;" />
+              <span class="switch-pill" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label" for="formPosterUrl">Poster URL (2:3 Portrait)</label>
+            <div class="poster-editor-row">
+              <img id="formPosterPreview" class="poster-preview-thumb" referrerpolicy="no-referrer" alt="2:3 Poster preview" />
+              <div class="poster-editor-controls">
+                <input type="url" id="formPosterUrl" class="form-control" placeholder="https://image.tmdb.org/t/p/w500/..." />
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-secondary" style="min-height:34px; font-size:12px;" id="formClearPosterBtn">Clear</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label" for="formTags">Notes / Tags</label>
+            <textarea id="formTags" class="form-control" placeholder="Edition details, tags, or plot overview..."></textarea>
+          </div>
+        </div>
+      </form>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="movieFormModal">Cancel</button>
+        <button type="submit" form="movieForm" class="btn btn-primary" id="movieFormSubmitBtn">Save Movie</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Movie Detail Modal -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="detailModalTitle">Movie Details</h2>
+        <button type="button" class="modal-close" data-close="detailModal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+      <div class="modal-footer" id="detailModalFooter"></div>
+    </div>
+  </div>
+
+  <!-- Multi-Format Import / Export Modal -->
+  <div class="modal-backdrop" id="dataModal" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="dataModalTitle">Import &amp; Export Catalog</h2>
+        <button type="button" class="modal-close" data-close="dataModal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="data-card">
+          <h4>1. Export Catalog Backup</h4>
+          <p>Download your complete movie database including manual poster URLs, genres, directors, TMDB IDs, and notes.</p>
+          <div class="data-actions">
+            <button type="button" class="btn btn-primary" id="exportJsonBtn">⬇ Export JSON</button>
+            <button type="button" class="btn btn-secondary" id="exportCsvBtn">⬇ Export CSV</button>
+          </div>
+        </div>
+
+        <div class="data-card">
+          <h4>2. Import CineVault JSON, CSV, or Trakt JSON</h4>
+          <p>Auto-detects CineVault backups, spreadsheet <code>.csv</code> files, and Trakt exports (<code>collection-movies.json</code>, <code>watched-movies.json</code>, or <code>ratings-movies.json</code>) while preserving manual poster URLs and TMDB IDs.</p>
+          <div class="data-actions">
+            <select id="importModeSelect" class="control-select" style="height:38px;">
+              <option value="merge">Merge (Preserve manual posters &amp; enrich missing)</option>
+              <option value="replace">Replace entire catalog</option>
+            </select>
+            <label class="btn btn-emerald-soft" for="importFileInput">⬆ Choose JSON or CSV File</label>
+            <input type="file" id="importFileInput" accept=".json,.csv,application/json,text/csv" style="display:none;" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size:12px; color:var(--text-muted);">Stored offline in browser localStorage.</span>
+        <button type="button" class="btn btn-secondary" data-close="dataModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "cinevault_movies_v1";
+    const LEGACY_STORAGE_KEYS = ["cinevault_catalog_v4", "cinevault_movie_catalog_v1"];
+    const TMDB_KEY_STORAGE = "cinevault_tmdb_key_v1";
+    const TMDB_PREFS_STORAGE = "cinevault_tmdb_opts_v1";
+    const VIEW_PREF_KEY = "cinevault_view_v1";
+
+    const PLACEHOLDER_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 150'%3E%3Crect width='100' height='150' fill='%23192232'/%3E%3Ctext x='50' y='72' fill='%2364748b' font-family='sans-serif' font-size='20' text-anchor='middle'%3E%F0%9F%8E%AC%3C/text%3E%3Ctext x='50' y='94' fill='%2364748b' font-family='sans-serif' font-size='10' text-anchor='middle'%3E2:3 Poster%3C/text%3E%3C/svg%3E";
+
+    const STARTER_MOVIES = [
+      {
+        id: "starter_1",
+        title: "Deadpool & Wolverine",
+        year: 2024,
+        genres: ["Action", "Comedy", "Sci-Fi"],
+        collections: ["Marvel", "X-Men"],
+        director: "Shawn Levy",
+        watched: true,
+        tags: "Multiverse, MCU, Wade Wilson & Logan",
+        posterUrl: "",
+        tmdbId: 533535,
+        addedAt: 1700000006000
+      },
+      {
+        id: "starter_2",
+        title: "X2: X-Men United",
+        year: 2003,
+        genres: ["Action", "Adventure", "Sci-Fi"],
+        collections: ["X-Men"],
+        director: "Bryan Singer",
+        watched: true,
+        tags: "Mutants, Classic X-Men",
+        posterUrl: "",
+        tmdbId: 36658,
+        addedAt: 1700000005000
+      },
+      {
+        id: "starter_3",
+        title: "John Wick",
+        year: 2014,
+        genres: ["Action", "Thriller", "Crime"],
+        collections: ["John Wick"],
+        director: "Chad Stahelski",
+        watched: true,
+        tags: "Keanu Reeves, Neo-Noir Action",
+        posterUrl: "",
+        tmdbId: 245891,
+        addedAt: 1700000004000
+      },
+      {
+        id: "starter_4",
+        title: "John Wick: Chapter 4",
+        year: 2023,
+        genres: ["Action", "Thriller", "Crime"],
+        collections: ["John Wick"],
+        director: "Chad Stahelski",
+        watched: false,
+        tags: "Osaka Continental, Paris Finale",
+        posterUrl: "",
+        tmdbId: 603692,
+        addedAt: 1700000003000
+      },
+      {
+        id: "starter_5",
+        title: "Blade Runner 2049",
+        year: 2017,
+        genres: ["Sci-Fi", "Drama"],
+        collections: ["Blade Runner"],
+        director: "Denis Villeneuve",
+        watched: true,
+        tags: "Roger Deakins, Cyberpunk",
+        posterUrl: "",
+        tmdbId: 335984,
+        addedAt: 1700000002000
+      },
+      {
+        id: "starter_6",
+        title: "Alien: Covenant",
+        year: 2017,
+        genres: ["Sci-Fi", "Horror", "Thriller"],
+        collections: ["Alien"],
+        director: "Ridley Scott",
+        watched: false,
+        tags: "Xenomorph, Ridley Scott",
+        posterUrl: "",
+        tmdbId: 126889,
+        addedAt: 1700000001000
+      }
+    ];
+
+    let movies = [];
+    let isListView = false;
+    let isFilterDrawerOpen = false;
+    let currentDetailId = null;
+    let batchAbortRequested = false;
+    let isBatchRunning = false;
+
+    const tmdbSettings = {
+      token: "",
+      includePosters: true,
+      overwriteExisting: false
+    };
+
+    const filterState = {
+      search: "",
+      collection: "all",   // 'all' or collection name
+      watchStatus: "all",  // 'all' | 'watched' | 'unwatched'
+      genre: "all",        // 'all' or genre name
+      libraryStatus: "all",// 'all' | 'missing-meta' | 'missing-poster'
+      sort: "title-asc"
+    };
+
+    const GENRE_GRADIENTS = {
+      "Sci-Fi": ["#0d2838", "#164e63"],
+      "Action": ["#3b1518", "#7f1d1d"],
+      "Adventure": ["#0f362b", "#065f46"],
+      "Fantasy": ["#291847", "#4c1d95"],
+      "Horror": ["#270d12", "#4c0519"],
+      "Thriller": ["#182232", "#1e293b"],
+      "Crime": ["#292018", "#451a03"],
+      "Mystery": ["#1b2038", "#312e81"],
+      "Drama": ["#1e2636", "#334155"],
+      "Comedy": ["#3d2810", "#78350f"],
+      "Animation": ["#123547", "#0369a1"],
+      "Documentary": ["#1b3026", "#14532d"]
+    };
+
+    function getFallbackGradient(movie) {
+      const primary = (movie && movie.genres && movie.genres[0]) || "Drama";
+      const pal = GENRE_GRADIENTS[primary] || GENRE_GRADIENTS["Drama"];
+      return `linear-gradient(145deg, ${pal[0]} 0%, ${pal[1]} 100%)`;
+    }
+
+    function getTitleInitials(title) {
+      const words = String(title || "MV")
+        .replace(/[^a-zA-Z0-9\s]/g, " ")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      if (words.length === 0) return "MV";
+      if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
+      return words.slice(0, 3).map(w => w[0]).join("").toUpperCase();
+    }
+
+    function normalizeCollections(raw) {
+      if (Array.isArray(raw)) {
+        return [...new Set(raw.map(c => String(c || "").trim()).filter(Boolean))];
+      }
+      if (typeof raw === "string" && raw.trim()) {
+        return [...new Set(raw.split(/[;,]/).map(c => c.trim()).filter(Boolean))];
+      }
+      return [];
+    }
+
+    function mapTmdbCollectionNames(rawCollectionName, movieTitle = "") {
+      const cols = [];
+      const cleaned = String(rawCollectionName || "")
+        .replace(/\s+Collection$/i, "")
+        .trim();
+
+      if (cleaned) {
+        if (/x-men/i.test(cleaned)) cols.push("X-Men");
+        else if (/deadpool/i.test(cleaned)) {
+          cols.push("Marvel");
+          cols.push("X-Men");
+        } else if (/avengers|iron man|captain america|thor|guardians of the galaxy|spider-man|ant-man|doctor strange|black panther|captain marvel/i.test(cleaned)) {
+          cols.push("Marvel");
+          cols.push(cleaned);
+        } else {
+          cols.push(cleaned);
+        }
+      }
+
+      if (/deadpool/i.test(movieTitle)) {
+        if (!cols.includes("Marvel")) cols.push("Marvel");
+        if (!cols.includes("X-Men")) cols.push("X-Men");
+      }
+
+      return [...new Set(cols)];
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 3400);
+    }
+
+    // Safe Boot & LocalStorage Migration
+    function loadLibrary() {
+      try {
+        const savedView = localStorage.getItem(VIEW_PREF_KEY);
+        if (savedView === "list") isListView = true;
+
+        const savedKey = localStorage.getItem(TMDB_KEY_STORAGE);
+        if (savedKey) tmdbSettings.token = savedKey.trim();
+
+        const savedPrefs = localStorage.getItem(TMDB_PREFS_STORAGE);
+        if (savedPrefs) {
+          const parsedPrefs = JSON.parse(savedPrefs);
+          if (typeof parsedPrefs.includePosters === "boolean") {
+            tmdbSettings.includePosters = parsedPrefs.includePosters;
+          }
+          if (typeof parsedPrefs.overwriteExisting === "boolean") {
+            tmdbSettings.overwriteExisting = parsedPrefs.overwriteExisting;
+          }
+        }
+
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw !== null) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            movies = parsed.map(m => ({
+              ...m,
+              collections: normalizeCollections(m.collections || m.collection),
+              watched: Boolean(m.watched)
+            }));
+            return;
+          }
+        }
+
+        for (const legacyKey of LEGACY_STORAGE_KEYS) {
+          const legacyRaw = localStorage.getItem(legacyKey);
+          if (legacyRaw !== null) {
+            const parsedLegacy = JSON.parse(legacyRaw);
+            if (Array.isArray(parsedLegacy) && parsedLegacy.length > 0) {
+              movies = parsedLegacy.map(m => ({
+                ...m,
+                collections: normalizeCollections(m.collections || m.collection),
+                watched: Boolean(m.watched)
+              }));
+              saveLibrary(false);
+              return;
+            }
+          }
+        }
+      } catch (e) {
+        console.warn("Storage load fallback:", e);
+      }
+      movies = JSON.parse(JSON.stringify(STARTER_MOVIES));
+      saveLibrary(false);
+    }
+
+    function saveLibrary(pulse = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(movies));
+        if (pulse && !isBatchRunning) {
+          const badge = document.getElementById("saveIndicator");
+          badge.textContent = "✓ Saved";
+        }
+      } catch (e) {
+        showToast("Warning: Could not write to browser storage.");
+      }
+    }
+
+    function saveTmdbConfig() {
+      try {
+        localStorage.setItem(TMDB_KEY_STORAGE, tmdbSettings.token);
+        localStorage.setItem(TMDB_PREFS_STORAGE, JSON.stringify({
+          includePosters: tmdbSettings.includePosters,
+          overwriteExisting: tmdbSettings.overwriteExisting
+        }));
+      } catch (_) {}
+      updateTmdbHeaderBadge();
+    }
+
+    function saveViewPref() {
+      try {
+        localStorage.setItem(VIEW_PREF_KEY, isListView ? "list" : "grid");
+      } catch (_) {}
+    }
+
+    // TMDB Dual-Token Authentication & API Client
+    function detectTmdbAuthMode(rawToken) {
+      const cleaned = String(rawToken || "").replace(/^Bearer\s+/i, "").trim();
+      if (!cleaned) return { mode: "none", token: "", label: "None" };
+      if (/^[a-f0-9]{32}$/i.test(cleaned)) {
+        return { mode: "v3", token: cleaned, label: "TMDB v3 API Key (Query Param)" };
+      }
+      if (cleaned.startsWith("eyJ") || (cleaned.includes(".") && cleaned.length > 40)) {
+        return { mode: "v4", token: cleaned, label: "TMDB v4 Read Access Token (JWT Bearer)" };
+      }
+      return { mode: "v3", token: cleaned, label: "Custom API Key (v3 Query Param)" };
+    }
+
+    function updateTmdbHeaderBadge() {
+      const badge = document.getElementById("tmdbHeaderStatus");
+      const auth = detectTmdbAuthMode(tmdbSettings.token);
+      if (auth.mode === "none") {
+        badge.classList.remove("connected");
+        badge.textContent = "TMDB: Key Needed";
+      } else if (auth.mode === "v4") {
+        badge.classList.add("connected");
+        badge.textContent = "TMDB: V4 Ready";
+      } else {
+        badge.classList.add("connected");
+        badge.textContent = "TMDB: V3 Ready";
+      }
+    }
+
+    async function tmdbFetch(endpointPath, queryParams = {}) {
+      const auth = detectTmdbAuthMode(tmdbSettings.token);
+      if (auth.mode === "none") {
+        throw new Error("NO_API_KEY");
+      }
+
+      const url = new URL(`https://api.themoviedb.org/3${endpointPath}`);
+      Object.entries(queryParams).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== "") {
+          url.searchParams.set(k, String(v));
+        }
+      });
+
+      const headers = { Accept: "application/json" };
+      if (auth.mode === "v4") {
+        headers.Authorization = `Bearer ${auth.token}`;
+      } else {
+        url.searchParams.set("api_key", auth.token);
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+
+      try {
+        const response = await fetch(url.toString(), {
+          method: "GET",
+          headers,
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+
+        if (!response.ok) {
+          let apiMsg = `HTTP ${response.status}`;
+          try {
+            const errJson = await response.json();
+            if (errJson && errJson.status_message) apiMsg = errJson.status_message;
+          } catch (_) {}
+          throw new Error(`API_ERROR:${apiMsg}`);
+        }
+        return await response.json();
+      } catch (err) {
+        clearTimeout(timer);
+        if (String(err.message || "").startsWith("API_ERROR:")) {
+          throw err;
+        }
+        throw new Error("NETWORK_BLOCKED");
+      }
+    }
+
+    function formatTmdbError(err) {
+      const msg = String(err && err.message ? err.message : err);
+      if (msg === "NO_API_KEY") {
+        return "Add your TMDB v3 API key or v4 Read Access Token in TMDB Settings first.";
+      }
+      if (msg.startsWith("API_ERROR:")) {
+        return `TMDB rejected the request: ${msg.replace("API_ERROR:", "")}`;
+      }
+      return "Network request blocked (common inside sandboxed preview iframes). Open this app via GitHub Pages or Safari directly to connect to TMDB.";
+    }
+
+    function mapTmdbGenres(tmdbGenresArray) {
+      if (!Array.isArray(tmdbGenresArray)) return [];
+      const mapped = tmdbGenresArray.map(g => {
+        const name = String(g.name || "").trim();
+        if (name === "Science Fiction") return "Sci-Fi";
+        return name;
+      }).filter(Boolean);
+      return [...new Set(mapped)];
+    }
+
+    function cleanTitleForTmdb(title) {
+      return String(title || "")
+        .replace(/\s*[\(\[].*?[\)\]]\s*/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    async function searchTmdbMovies(title, year) {
+      const cleanTitle = cleanTitleForTmdb(title);
+      if (!cleanTitle) return [];
+      const params = { query: cleanTitle, include_adult: "false", language: "en-US" };
+      if (year && !isNaN(Number(year))) {
+        params.year = Number(year);
+      }
+      let data = await tmdbFetch("/search/movie", params);
+      let results = Array.isArray(data.results) ? data.results : [];
+      if (results.length === 0 && params.year) {
+        delete params.year;
+        data = await tmdbFetch("/search/movie", params);
+        results = Array.isArray(data.results) ? data.results : [];
+      }
+      return results;
+    }
+
+    async function fetchTmdbMovieDetails(tmdbId) {
+      const details = await tmdbFetch(`/movie/${tmdbId}`, {
+        append_to_response: "credits",
+        language: "en-US"
+      });
+      const directors = (details.credits && Array.isArray(details.credits.crew))
+        ? details.credits.crew
+            .filter(person => person && person.job === "Director" && person.name)
+            .map(person => person.name.trim())
+        : [];
+      const uniqueDirectors = [...new Set(directors)];
+      const releaseYear = details.release_date ? parseInt(details.release_date.slice(0, 4), 10) : "";
+      const rawColName = details.belongs_to_collection && details.belongs_to_collection.name
+        ? details.belongs_to_collection.name
+        : "";
+
+      return {
+        tmdbId: details.id,
+        title: details.title || "",
+        year: !isNaN(releaseYear) ? releaseYear : "",
+        director: uniqueDirectors.join(", "),
+        genres: mapTmdbGenres(details.genres),
+        collections: mapTmdbCollectionNames(rawColName, details.title || ""),
+        overview: String(details.overview || "").trim(),
+        posterUrl: details.poster_path ? `https://image.tmdb.org/t/p/w500${details.poster_path}` : ""
+      };
+    }
+
+    function isMetadataComplete(m) {
+      const hasYear = Boolean(m.year && String(m.year).trim() !== "");
+      const hasDirector = Boolean(m.director && m.director.trim() !== "");
+      const hasGenres = Array.isArray(m.genres) && m.genres.length > 0;
+      return hasYear && hasDirector && hasGenres;
+    }
+
+    function needsTmdbEnrichment(m, includePosters, overwrite) {
+      if (overwrite) return true;
+      if (!isMetadataComplete(m)) return true;
+      if (includePosters && (!m.posterUrl || !m.posterUrl.trim())) return true;
+      return false;
+    }
+
+    // Broken Image Graceful Fallback Handler
+    window.handlePosterError = function (img, mode, movieId) {
+      const m = movieId ? movies.find(item => item.id === movieId) : null;
+      const grad = getFallbackGradient(m);
+      const initials = getTitleInitials(m ? m.title : "MV");
+      const yearText = m && m.year ? String(m.year) : "";
+
+      if (mode === "grid") {
+        const parent = img.parentElement;
+        img.remove();
+        if (parent) parent.classList.remove("has-poster");
+      } else if (mode === "list") {
+        const fallbackDiv = document.createElement("div");
+        fallbackDiv.className = "list-view-poster-fallback";
+        fallbackDiv.style.background = grad;
+        fallbackDiv.innerHTML = `<span class="fb-icon">🎬</span><span class="fb-init">${escapeHtml(initials)}</span>`;
+        img.replaceWith(fallbackDiv);
+      } else if (mode === "detail") {
+        const fallbackDiv = document.createElement("div");
+        fallbackDiv.className = "detail-poster";
+        fallbackDiv.style.cssText = `background:${grad}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-weight:800; font-size:13px; color:#fff; text-align:center; padding:4px;`;
+        fallbackDiv.innerHTML = `<span style="font-size:18px;">🎬</span><span>${escapeHtml(initials)}</span>${yearText ? `<span style="font-size:10px; opacity:0.8;">${escapeHtml(yearText)}</span>` : ""}`;
+        img.replaceWith(fallbackDiv);
+      } else {
+        img.src = PLACEHOLDER_SVG;
+      }
+    };
+
+    // Batch Non-Destructive TMDB Enrichment
+    async function runBatchTmdbEnrichment() {
+      if (isBatchRunning) return;
+      const auth = detectTmdbAuthMode(tmdbSettings.token);
+      if (auth.mode === "none") {
+        openTmdbSettingsModal();
+        showToast("Enter your TMDB API Key or Bearer Token first.");
+        return;
+      }
+
+      const includePosters = tmdbSettings.includePosters;
+      const overwrite = tmdbSettings.overwriteExisting;
+      const targets = movies.filter(m => needsTmdbEnrichment(m, includePosters, overwrite));
+
+      if (targets.length === 0) {
+        showToast("All movies already have complete metadata!");
+        return;
+      }
+
+      isBatchRunning = true;
+      batchAbortRequested = false;
+
+      const progressBar = document.getElementById("batchProgressBar");
+      const progressText = document.getElementById("batchProgressText");
+      const progressFill = document.getElementById("batchProgressFill");
+      const headerBtn = document.getElementById("fillMissingHeaderBtn");
+
+      progressBar.classList.add("visible");
+      headerBtn.disabled = true;
+
+      let enrichedCount = 0;
+      let skippedCount = 0;
+      let stoppedEarly = false;
+
+      for (let i = 0; i < targets.length; i++) {
+        if (batchAbortRequested) {
+          stoppedEarly = true;
+          break;
+        }
+
+        const movie = targets[i];
+        const pct = Math.round(((i + 1) / targets.length) * 100);
+        progressText.textContent = `Enriching ${i + 1} of ${targets.length}: ${movie.title}...`;
+        progressFill.style.width = `${pct}%`;
+
+        try {
+          let tmdbId = movie.tmdbId;
+          if (!tmdbId) {
+            const results = await searchTmdbMovies(movie.title, movie.year);
+            if (results.length > 0) {
+              tmdbId = results[0].id;
+            }
+          }
+
+          if (tmdbId) {
+            const details = await fetchTmdbMovieDetails(tmdbId);
+            movie.tmdbId = details.tmdbId;
+
+            if ((overwrite || !movie.year) && details.year) {
+              movie.year = details.year;
+            }
+            if ((overwrite || !movie.director || !movie.director.trim()) && details.director) {
+              movie.director = details.director;
+            }
+            if ((overwrite || !Array.isArray(movie.genres) || movie.genres.length === 0) && details.genres.length > 0) {
+              movie.genres = details.genres;
+            }
+            if ((overwrite || !Array.isArray(movie.collections) || movie.collections.length === 0) && details.collections && details.collections.length > 0) {
+              movie.collections = details.collections;
+            }
+            if ((overwrite || !movie.tags || !movie.tags.trim()) && details.overview) {
+              movie.tags = details.overview;
+            }
+            if (includePosters && (overwrite || !movie.posterUrl || !movie.posterUrl.trim()) && details.posterUrl) {
+              movie.posterUrl = details.posterUrl;
+            }
+
+            enrichedCount++;
+            saveLibrary(false);
+            renderMovies();
+          } else {
+            skippedCount++;
+          }
+        } catch (err) {
+          if (err.message === "NETWORK_BLOCKED" || String(err.message).startsWith("API_ERROR:")) {
+            showToast(formatTmdbError(err));
+            stoppedEarly = true;
+            break;
+          }
+          skippedCount++;
+        }
+
+        if (i < targets.length - 1 && !batchAbortRequested) {
+          await new Promise(r => setTimeout(r, 180));
+        }
+      }
+
+      isBatchRunning = false;
+      progressBar.classList.remove("visible");
+      progressFill.style.width = "0%";
+      headerBtn.disabled = false;
+      renderMovies();
+
+      if (stoppedEarly) {
+        showToast(`Stopped: Enriched ${enrichedCount} movie(s).`);
+      } else {
+        showToast(`Enriched ${enrichedCount} movie(s)${skippedCount > 0 ? `, ${skippedCount} no TMDB match` : ""}`);
+      }
+    }
+
+    // Filtering & Sorting
+    function getFilteredMovies() {
+      const q = filterState.search.trim().toLowerCase();
+      return movies.filter(m => {
+        if (q) {
+          const hay = [
+            m.title,
+            m.director,
+            m.tags,
+            String(m.year || ""),
+            ...(m.genres || []),
+            ...(m.collections || [])
+          ].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (filterState.collection !== "all") {
+          if (!(m.collections || []).includes(filterState.collection)) return false;
+        }
+        if (filterState.watchStatus === "watched" && !m.watched) {
+          return false;
+        }
+        if (filterState.watchStatus === "unwatched" && m.watched) {
+          return false;
+        }
+        if (filterState.genre !== "all") {
+          if (!(m.genres || []).includes(filterState.genre)) return false;
+        }
+        if (filterState.libraryStatus === "missing-meta" && isMetadataComplete(m)) {
+          return false;
+        }
+        if (filterState.libraryStatus === "missing-poster" && Boolean(m.posterUrl && m.posterUrl.trim())) {
+          return false;
+        }
+        return true;
+      }).sort((a, b) => {
+        switch (filterState.sort) {
+          case "title-desc":
+            return b.title.localeCompare(a.title, undefined, { sensitivity: "base" });
+          case "year-desc":
+            return (Number(b.year) || 0) - (Number(a.year) || 0) || a.title.localeCompare(b.title);
+          case "year-asc":
+            return (Number(a.year) || 0) - (Number(b.year) || 0) || a.title.localeCompare(b.title);
+          case "recent":
+            return (Number(b.addedAt) || 0) - (Number(a.addedAt) || 0);
+          case "title-asc":
+          default:
+            return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+        }
+      });
+    }
+
+    function getAllUniqueCollections() {
+      const set = new Set();
+      movies.forEach(m => (m.collections || []).forEach(c => {
+        if (c && c.trim()) set.add(c.trim());
+      }));
+      return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    }
+
+    // Update Main Card, Side Drawer Stats & Expandable Filter Pills
+    function renderStatsAndControls(filtered) {
+      const watchedCount = movies.filter(m => Boolean(m.watched)).length;
+      document.getElementById("statTotal").textContent = movies.length;
+      document.getElementById("statShowing").textContent =
+        filtered.length === movies.length
+          ? `Showing all • ${watchedCount} watched`
+          : `Showing ${filtered.length} of ${movies.length} • ${watchedCount} watched`;
+
+      // Side Drawer Stats Boxes
+      const metaDone = movies.filter(isMetadataComplete).length;
+      document.getElementById("statMetaComplete").textContent = `${metaDone}/${movies.length}`;
+
+      const withPosters = movies.filter(m => Boolean(m.posterUrl && m.posterUrl.trim())).length;
+      document.getElementById("statPosters").textContent = `${withPosters}/${movies.length}`;
+
+      // 1. COLLECTIONS PILLS (Top Priority)
+      const sortedCollections = getAllUniqueCollections();
+      if (filterState.collection !== "all" && !sortedCollections.includes(filterState.collection)) {
+        filterState.collection = "all";
+      }
+      const colContainer = document.getElementById("collectionFilterPills");
+      colContainer.innerHTML =
+        `<button type="button" class="filter-pill ${filterState.collection === "all" ? "active" : ""}" data-collection-filter="all">All</button>` +
+        sortedCollections.map(c =>
+          `<button type="button" class="filter-pill ${filterState.collection === c ? "active" : ""}" data-collection-filter="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+        ).join("");
+
+      // 2. WATCH STATUS PILLS
+      document.querySelectorAll("#watchFilterPills .filter-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.watchFilter === filterState.watchStatus);
+      });
+
+      // 3. GENRES PILLS
+      const genreSet = new Set();
+      movies.forEach(m => (m.genres || []).forEach(g => {
+        if (g && g.trim()) genreSet.add(g.trim());
+      }));
+      const sortedGenres = [...genreSet].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+      if (filterState.genre !== "all" && !sortedGenres.includes(filterState.genre)) {
+        filterState.genre = "all";
+      }
+      const genreContainer = document.getElementById("genreFilterPills");
+      genreContainer.innerHTML =
+        `<button type="button" class="filter-pill ${filterState.genre === "all" ? "active" : ""}" data-genre-filter="all">All</button>` +
+        sortedGenres.map(g =>
+          `<button type="button" class="filter-pill ${filterState.genre === g ? "active" : ""}" data-genre-filter="${escapeHtml(g)}">${escapeHtml(g)}</button>`
+        ).join("");
+
+      // 5. LIBRARY STATUS PILLS
+      document.querySelectorAll("#libraryStatusPills .filter-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.libFilter === filterState.libraryStatus);
+      });
+
+      // Active Filter Counter & Reset Pill Visibility
+      let activeCount = 0;
+      if (filterState.collection !== "all") activeCount++;
+      if (filterState.watchStatus !== "all") activeCount++;
+      if (filterState.genre !== "all") activeCount++;
+      if (filterState.libraryStatus !== "all") activeCount++;
+
+      const countBadge = document.getElementById("activeFilterCountBadge");
+      const toggleBtn = document.getElementById("filterDrawerToggleBtn");
+      const resetBtn = document.getElementById("resetFiltersPillBtn");
+
+      if (activeCount > 0) {
+        countBadge.style.display = "inline-flex";
+        countBadge.textContent = activeCount;
+        toggleBtn.classList.add("has-filters");
+      } else {
+        countBadge.style.display = "none";
+        toggleBtn.classList.remove("has-filters");
+      }
+
+      const anyFilterOrSearch = activeCount > 0 || Boolean(filterState.search.trim());
+      resetBtn.classList.toggle("visible", anyFilterOrSearch);
+    }
+
+    function toggleMovieWatched(movieId) {
+      const m = movies.find(item => item.id === movieId);
+      if (!m) return;
+      m.watched = !Boolean(m.watched);
+      saveLibrary();
+      renderMovies();
+      showToast(m.watched ? `✓ Marked "${m.title}" as Watched` : `Marked "${m.title}" as Unwatched`);
+    }
+
+    // Render Grid or List View
+    function renderMovies() {
+      const filtered = getFilteredMovies();
+      renderStatsAndControls(filtered);
+
+      const grid = document.getElementById("moviesGrid");
+      const empty = document.getElementById("emptyState");
+
+      grid.classList.toggle("list-view", isListView);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.add("visible");
+        return;
+      }
+      empty.classList.remove("visible");
+
+      if (!isListView) {
+        // GRID VIEW — Strict 2:3 Portrait Poster Container + Watched Marker
+        grid.innerHTML = filtered.map(m => {
+          const grad = getFallbackGradient(m);
+          const initials = getTitleInitials(m.title);
+          const isWatched = Boolean(m.watched);
+
+          const watchBtnHtml = `
+            <button type="button" class="watch-badge-grid ${isWatched ? "watched" : "unwatched"}" data-toggle-watch-id="${escapeHtml(m.id)}" title="${isWatched ? "Watched (tap to mark unwatched)" : "Unwatched (tap to mark watched)"}" aria-label="${isWatched ? "Watched" : "Unwatched"}">
+              ${isWatched ? "✓" : "○"}
+            </button>
+          `;
+
+          const imgHtml = m.posterUrl
+            ? `<img class="grid-poster-img" referrerpolicy="no-referrer" src="${escapeHtml(m.posterUrl)}" alt="${escapeHtml(m.title)} poster" loading="lazy" onload="this.classList.add('loaded'); this.parentElement.classList.add('has-poster');" onerror="window.handlePosterError(this, 'grid', '${escapeHtml(m.id)}')" />`
+            : "";
+
+          const genresHtml = (m.genres || []).slice(0, 3).map(g =>
+            `<span class="genre-tag">${escapeHtml(g)}</span>`
+          ).join("");
+
+          return `
+            <article class="movie-card" data-movie-id="${escapeHtml(m.id)}" tabindex="0" role="button">
+              <div class="grid-poster-box" style="background: ${grad};">
+                ${watchBtnHtml}
+                ${imgHtml}
+                <div class="poster-fallback-center">
+                  <span class="poster-fallback-icon">🎬</span>
+                  <span class="poster-fallback-initials">${escapeHtml(initials)}</span>
+                </div>
+                <div class="poster-fallback-bottom">
+                  <div class="poster-fallback-year">${escapeHtml(m.year || "")}</div>
+                  <div class="poster-fallback-title">${escapeHtml(m.title)}</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="card-movie-title">${escapeHtml(m.title)}</div>
+                <div class="card-movie-sub">${escapeHtml(m.year || "—")}${m.director ? ` • ${escapeHtml(m.director)}` : ""}</div>
+                <div class="card-genres">${genresHtml}</div>
+              </div>
+            </article>
+          `;
+        }).join("");
+      } else {
+        // LIST VIEW — Exact 48px x 72px 2:3 Portrait Poster Lock + Collections + Watched Badge
+        grid.innerHTML = filtered.map(m => {
+          const grad = getFallbackGradient(m);
+          const initials = getTitleInitials(m.title);
+          const isWatched = Boolean(m.watched);
+          const genresText = (m.genres || []).join(", ");
+          const colsText = (m.collections || []).join(" • ");
+          const subParts = [
+            m.director ? `Dir. ${m.director}` : "Director missing",
+            colsText
+          ].filter(Boolean);
+
+          const posterEl = m.posterUrl
+            ? `<img class="list-view-poster" referrerpolicy="no-referrer" src="${escapeHtml(m.posterUrl)}" alt="${escapeHtml(m.title)} poster" loading="lazy" onerror="window.handlePosterError(this, 'list', '${escapeHtml(m.id)}')" />`
+            : `<div class="list-view-poster-fallback" style="background:${grad};"><span class="fb-icon">🎬</span><span class="fb-init">${escapeHtml(initials)}</span></div>`;
+
+          return `
+            <article class="list-row-card" data-movie-id="${escapeHtml(m.id)}" tabindex="0" role="button">
+              ${posterEl}
+              <div class="list-row-content">
+                <div class="list-row-title">
+                  ${escapeHtml(m.title)} ${m.year ? `<span class="list-row-year">(${escapeHtml(m.year)})</span>` : ""}
+                </div>
+                <div class="list-row-meta">${escapeHtml(subParts.join(" • "))}</div>
+                ${genresText ? `<div class="list-row-genres">${escapeHtml(genresText)}</div>` : ""}
+              </div>
+              <button type="button" class="watch-badge-list ${isWatched ? "watched" : "unwatched"}" data-toggle-watch-id="${escapeHtml(m.id)}" title="${isWatched ? "Watched" : "Unwatched"}" aria-label="${isWatched ? "Watched" : "Unwatched"}">
+                ${isWatched ? "✓" : "○"}
+              </button>
+            </article>
+          `;
+        }).join("");
+      }
+    }
+
+    // Side Drawer Controls
+    function openSideDrawer() {
+      document.getElementById("drawerBackdrop").classList.add("open");
+      document.getElementById("sideDrawer").classList.add("open");
+      document.getElementById("openDrawerBtn").setAttribute("aria-expanded", "true");
+    }
+
+    function closeSideDrawer() {
+      document.getElementById("drawerBackdrop").classList.remove("open");
+      document.getElementById("sideDrawer").classList.remove("open");
+      document.getElementById("openDrawerBtn").setAttribute("aria-expanded", "false");
+    }
+
+    function syncViewSwitchButtons() {
+      document.getElementById("gridViewSwitchBtn").classList.toggle("active", !isListView);
+      document.getElementById("listViewSwitchBtn").classList.toggle("active", isListView);
+    }
+
+    // TMDB Settings Modal Helpers
+    function openTmdbSettingsModal() {
+      const input = document.getElementById("tmdbKeyInput");
+      input.value = tmdbSettings.token;
+      document.getElementById("tmdbIncludePostersCheck").checked = tmdbSettings.includePosters;
+      document.getElementById("tmdbOverwriteCheck").checked = tmdbSettings.overwriteExisting;
+      updateTmdbKeyHint(tmdbSettings.token);
+      const alertBox = document.getElementById("tmdbTestStatus");
+      alertBox.className = "status-alert";
+      alertBox.textContent = "";
+      document.getElementById("tmdbSettingsModal").classList.add("open");
+    }
+
+    function updateTmdbKeyHint(val) {
+      const info = detectTmdbAuthMode(val);
+      document.getElementById("tmdbAuthTypeHint").textContent = `Detected format: ${info.label}`;
+    }
+
+    // Add / Edit Movie Modal Helpers
+    function updatePosterPreview(url) {
+      const preview = document.getElementById("formPosterPreview");
+      const clean = (url || "").trim();
+      preview.onerror = () => {
+        preview.src = PLACEHOLDER_SVG;
+      };
+      preview.src = clean || PLACEHOLDER_SVG;
+    }
+
+    function applyTmdbDetailsToForm(details) {
+      document.getElementById("formTmdbId").value = details.tmdbId || "";
+      if (details.year) {
+        document.getElementById("formYear").value = details.year;
+      }
+      if (details.director) {
+        document.getElementById("formDirector").value = details.director;
+      }
+      if (details.genres && details.genres.length > 0) {
+        document.getElementById("formGenres").value = details.genres.join(", ");
+      }
+      const colsEl = document.getElementById("formCollections");
+      if ((!colsEl.value.trim() || tmdbSettings.overwriteExisting) && details.collections && details.collections.length > 0) {
+        colsEl.value = details.collections.join(", ");
+        renderFormQuickCollectionChips();
+      }
+      const notesEl = document.getElementById("formTags");
+      if (!notesEl.value.trim() && details.overview) {
+        notesEl.value = details.overview;
+      }
+      const posterEl = document.getElementById("formPosterUrl");
+      if ((!posterEl.value.trim() || tmdbSettings.overwriteExisting) && details.posterUrl) {
+        posterEl.value = details.posterUrl;
+        updatePosterPreview(details.posterUrl);
+      }
+      document.getElementById("tmdbCandidatesBox").classList.remove("visible");
+      showToast(`Populated metadata for "${details.title || document.getElementById("formTitle").value}"`);
+    }
+
+    function renderFormQuickCollectionChips() {
+      const container = document.getElementById("formQuickCollectionChips");
+      const allCols = getAllUniqueCollections();
+      if (allCols.length === 0) {
+        container.innerHTML = "";
+        return;
+      }
+      const currentSelected = new Set(normalizeCollections(document.getElementById("formCollections").value));
+      container.innerHTML = allCols.map(c =>
+        `<button type="button" class="quick-col-chip ${currentSelected.has(c) ? "selected" : ""}" data-quick-col="${escapeHtml(c)}">+ ${escapeHtml(c)}</button>`
+      ).join("");
+    }
+
+    function openMovieFormModal(movie = null) {
+      const isEdit = Boolean(movie);
+      document.getElementById("movieFormModalTitle").textContent = isEdit ? "Edit Movie" : "Add Movie";
+      document.getElementById("movieFormSubmitBtn").textContent = isEdit ? "Save Changes" : "Save Movie";
+
+      document.getElementById("formMovieId").value = isEdit ? movie.id : "";
+      document.getElementById("formTmdbId").value = isEdit && movie.tmdbId ? movie.tmdbId : "";
+      document.getElementById("formTitle").value = isEdit ? movie.title : "";
+      document.getElementById("formYear").value = isEdit && movie.year ? movie.year : "";
+      document.getElementById("formDirector").value = isEdit ? (movie.director || "") : "";
+      document.getElementById("formGenres").value = isEdit && Array.isArray(movie.genres) ? movie.genres.join(", ") : "";
+      document.getElementById("formCollections").value = isEdit && Array.isArray(movie.collections) ? movie.collections.join(", ") : "";
+      document.getElementById("formWatched").checked = isEdit ? Boolean(movie.watched) : false;
+      renderFormQuickCollectionChips();
+
+      const pUrl = isEdit ? (movie.posterUrl || "") : "";
+      document.getElementById("formPosterUrl").value = pUrl;
+      updatePosterPreview(pUrl);
+
+      document.getElementById("formTags").value = isEdit ? (movie.tags || "") : "";
+
+      const candBox = document.getElementById("tmdbCandidatesBox");
+      candBox.innerHTML = "";
+      candBox.classList.remove("visible");
+
+      document.getElementById("movieFormModal").classList.add("open");
+      if (!isEdit) {
+        setTimeout(() => document.getElementById("formTitle").focus(), 60);
+      }
+    }
+
+    // Movie Detail Modal
+    function openDetailModal(movieId) {
+      const m = movies.find(item => item.id === movieId);
+      if (!m) return;
+      currentDetailId = movieId;
+
+      const grad = getFallbackGradient(m);
+      const initials = getTitleInitials(m.title);
+      const isWatched = Boolean(m.watched);
+
+      const posterHtml = m.posterUrl
+        ? `<img class="detail-poster" referrerpolicy="no-referrer" src="${escapeHtml(m.posterUrl)}" alt="${escapeHtml(m.title)} poster" onerror="window.handlePosterError(this, 'detail', '${escapeHtml(m.id)}')" />`
+        : `<div class="detail-poster" style="background:${grad}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-weight:800; font-size:13px; color:#fff;"><span style="font-size:18px;">🎬</span><span>${escapeHtml(initials)}</span>${m.year ? `<span style="font-size:10px; opacity:0.8;">${escapeHtml(m.year)}</span>` : ""}</div>`;
+
+      document.getElementById("detailModalBody").innerHTML = `
+        <div class="detail-hero">
+          ${posterHtml}
+          <div style="min-width:0; flex:1; display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              ${m.year ? `<span style="font-size:13px; color:var(--text-secondary); font-weight:700;">${escapeHtml(m.year)}</span>` : ""}
+              ${m.tmdbId ? `<span style="font-size:11px; color:var(--text-muted);">TMDB #${escapeHtml(m.tmdbId)}</span>` : ""}
+            </div>
+            <h3 style="margin:0; font-size:19px; line-height:1.25;">${escapeHtml(m.title)}</h3>
+            <div style="font-size:13px; color:var(--text-secondary);">Directed by <strong>${escapeHtml(m.director || "Unknown")}</strong></div>
+            <div style="margin-top:2px;">
+              <button type="button" class="filter-pill ${isWatched ? "active" : ""}" id="detailWatchToggleBtn" style="padding:5px 11px; font-size:12px;">
+                ${isWatched ? "✓ Watched" : "○ Unwatched — Tap to Mark Watched"}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-meta-grid">
+          <div class="meta-item">
+            <span class="meta-key">Release Year</span>
+            <span class="meta-val">${escapeHtml(m.year || "—")}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-key">Director</span>
+            <span class="meta-val">${escapeHtml(m.director || "—")}</span>
+          </div>
+          <div class="meta-item full">
+            <span class="meta-key">Collection(s)</span>
+            <div class="card-genres" style="margin-top:4px;">
+              ${(m.collections || []).length ? m.collections.map(c => `<span class="collection-tag">${escapeHtml(c)}</span>`).join("") : `<span class="meta-val" style="color:var(--text-muted);">None</span>`}
+            </div>
+          </div>
+          <div class="meta-item full">
+            <span class="meta-key">Genres</span>
+            <div class="card-genres" style="margin-top:4px;">
+              ${(m.genres || []).length ? m.genres.map(g => `<span class="genre-tag">${escapeHtml(g)}</span>`).join("") : `<span class="meta-val">—</span>`}
+            </div>
+          </div>
+          <div class="meta-item full">
+            <span class="meta-key">Notes / Tags</span>
+            <span class="meta-val" style="white-space:pre-wrap; color:${m.tags ? "var(--text-primary)" : "var(--text-muted)"};">${escapeHtml(m.tags || "No notes or tags added.")}</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("detailModalFooter").innerHTML = `
+        <button type="button" class="btn btn-danger" id="detailDeleteBtn">Delete</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-secondary" data-close="detailModal">Close</button>
+          <button type="button" class="btn btn-primary" id="detailEditBtn">Edit Movie</button>
+        </div>
+      `;
+
+      document.getElementById("detailModal").classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    // CSV Parser
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (c === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (c === '"') {
+            inQuotes = false;
+          } else {
+            field += c;
+          }
+        } else {
+          if (c === '"') {
+            inQuotes = true;
+          } else if (c === ",") {
+            row.push(field);
+            field = "";
+          } else if (c === "\r" && next === "\n") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+            i++;
+          } else if (c === "\n" || c === "\r") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += c;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    // Initialize Application
+    document.addEventListener("DOMContentLoaded", () => {
+      loadLibrary();
+      updateTmdbHeaderBadge();
+      syncViewSwitchButtons();
+      renderMovies();
+
+      // Side Drawer Controls
+      document.getElementById("openDrawerBtn").addEventListener("click", openSideDrawer);
+      document.getElementById("closeDrawerBtn").addEventListener("click", closeSideDrawer);
+      document.getElementById("drawerBackdrop").addEventListener("click", closeSideDrawer);
+
+      document.getElementById("gridViewSwitchBtn").addEventListener("click", () => {
+        isListView = false;
+        saveViewPref();
+        syncViewSwitchButtons();
+        renderMovies();
+        closeSideDrawer();
+      });
+
+      document.getElementById("listViewSwitchBtn").addEventListener("click", () => {
+        isListView = true;
+        saveViewPref();
+        syncViewSwitchButtons();
+        renderMovies();
+        closeSideDrawer();
+      });
+
+      // Drawer Action Buttons
+      document.getElementById("fillMissingHeaderBtn").addEventListener("click", () => {
+        closeSideDrawer();
+        runBatchTmdbEnrichment();
+      });
+      document.getElementById("stopBatchBtn").addEventListener("click", () => {
+        batchAbortRequested = true;
+      });
+      document.getElementById("openTmdbSettingsBtn").addEventListener("click", () => {
+        closeSideDrawer();
+        openTmdbSettingsModal();
+      });
+      document.getElementById("openAddModalBtn").addEventListener("click", () => {
+        closeSideDrawer();
+        openMovieFormModal(null);
+      });
+      document.getElementById("openDataModalBtn").addEventListener("click", () => {
+        closeSideDrawer();
+        document.getElementById("dataModal").classList.add("open");
+      });
+
+      // TMDB Settings Modal Interactions
+      document.getElementById("tmdbKeyInput").addEventListener("input", (e) => {
+        updateTmdbKeyHint(e.target.value);
+      });
+
+      document.getElementById("saveTmdbSettingsBtn").addEventListener("click", () => {
+        const raw = document.getElementById("tmdbKeyInput").value.trim().replace(/^Bearer\s+/i, "");
+        tmdbSettings.token = raw;
+        tmdbSettings.includePosters = document.getElementById("tmdbIncludePostersCheck").checked;
+        tmdbSettings.overwriteExisting = document.getElementById("tmdbOverwriteCheck").checked;
+        saveTmdbConfig();
+        closeModal("tmdbSettingsModal");
+        showToast(raw ? "TMDB settings saved!" : "TMDB key cleared.");
+      });
+
+      document.getElementById("testTmdbBtn").addEventListener("click", async (e) => {
+        const raw = document.getElementById("tmdbKeyInput").value.trim().replace(/^Bearer\s+/i, "");
+        const prevToken = tmdbSettings.token;
+        tmdbSettings.token = raw;
+
+        const alertBox = document.getElementById("tmdbTestStatus");
+        alertBox.className = "status-alert visible";
+        alertBox.textContent = "Testing connection to TMDB (/3/configuration)...";
+        e.target.disabled = true;
+
+        try {
+          const cfg = await tmdbFetch("/configuration");
+          const secureBase = (cfg && cfg.images && cfg.images.secure_base_url) || "https://image.tmdb.org/t/p/";
+          alertBox.className = "status-alert visible success";
+          alertBox.textContent = `✓ Connected to TMDB successfully! Image CDN: ${secureBase}`;
+        } catch (err) {
+          alertBox.className = "status-alert visible error";
+          alertBox.textContent = formatTmdbError(err);
+        } finally {
+          tmdbSettings.token = prevToken;
+          e.target.disabled = false;
+        }
+      });
+
+      // Search & Filter Dropdowns
+      const searchInput = document.getElementById("searchInput");
+      const searchClearBtn = document.getElementById("searchClearBtn");
+      searchInput.addEventListener("input", (e) => {
+        filterState.search = e.target.value;
+        searchClearBtn.classList.toggle("visible", filterState.search.length > 0);
+        renderMovies();
+      });
+
+      searchClearBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        filterState.search = "";
+        searchClearBtn.classList.remove("visible");
+        renderMovies();
+      });
+
+      // Expandable Filter Drawer Toggle
+      const filterDrawerToggleBtn = document.getElementById("filterDrawerToggleBtn");
+      const filterExpandPanel = document.getElementById("filterExpandPanel");
+      filterDrawerToggleBtn.addEventListener("click", () => {
+        isFilterDrawerOpen = !isFilterDrawerOpen;
+        filterExpandPanel.classList.toggle("open", isFilterDrawerOpen);
+        filterDrawerToggleBtn.classList.toggle("open", isFilterDrawerOpen);
+        filterDrawerToggleBtn.setAttribute("aria-expanded", String(isFilterDrawerOpen));
+      });
+
+      // Pill Filter Click Delegation inside Drawer
+      filterExpandPanel.addEventListener("click", (e) => {
+        const colBtn = e.target.closest("[data-collection-filter]");
+        if (colBtn) {
+          const val = colBtn.dataset.collectionFilter;
+          filterState.collection = (filterState.collection === val && val !== "all") ? "all" : val;
+          renderMovies();
+          return;
+        }
+
+        const watchBtn = e.target.closest("[data-watch-filter]");
+        if (watchBtn) {
+          const val = watchBtn.dataset.watchFilter;
+          filterState.watchStatus = (filterState.watchStatus === val && val !== "all") ? "all" : val;
+          renderMovies();
+          return;
+        }
+
+        const genreBtn = e.target.closest("[data-genre-filter]");
+        if (genreBtn) {
+          const val = genreBtn.dataset.genreFilter;
+          filterState.genre = (filterState.genre === val && val !== "all") ? "all" : val;
+          renderMovies();
+          return;
+        }
+
+        const libBtn = e.target.closest("[data-lib-filter]");
+        if (libBtn) {
+          const val = libBtn.dataset.libFilter;
+          filterState.libraryStatus = (filterState.libraryStatus === val && val !== "all") ? "all" : val;
+          renderMovies();
+          return;
+        }
+      });
+
+      document.getElementById("sortSelect").addEventListener("change", (e) => {
+        filterState.sort = e.target.value;
+        renderMovies();
+      });
+
+      function resetAllFilters() {
+        filterState.search = "";
+        filterState.collection = "all";
+        filterState.watchStatus = "all";
+        filterState.genre = "all";
+        filterState.libraryStatus = "all";
+        searchInput.value = "";
+        searchClearBtn.classList.remove("visible");
+        renderMovies();
+      }
+
+      document.getElementById("resetFiltersPillBtn").addEventListener("click", resetAllFilters);
+      document.getElementById("emptyResetBtn").addEventListener("click", resetAllFilters);
+
+      // Add / Edit Form Interactions
+      document.getElementById("formCollections").addEventListener("input", () => {
+        renderFormQuickCollectionChips();
+      });
+
+      document.getElementById("formQuickCollectionChips").addEventListener("click", (e) => {
+        const chip = e.target.closest("[data-quick-col]");
+        if (!chip) return;
+        const colName = chip.dataset.quickCol;
+        const current = normalizeCollections(document.getElementById("formCollections").value);
+        const idx = current.indexOf(colName);
+        if (idx >= 0) current.splice(idx, 1);
+        else current.push(colName);
+        document.getElementById("formCollections").value = current.join(", ");
+        renderFormQuickCollectionChips();
+      });
+
+      document.getElementById("formPosterUrl").addEventListener("input", (e) => {
+        updatePosterPreview(e.target.value);
+      });
+
+      document.getElementById("formClearPosterBtn").addEventListener("click", () => {
+        document.getElementById("formPosterUrl").value = "";
+        updatePosterPreview("");
+      });
+
+      // Auto-Fill from TMDB inside Add/Edit Modal
+      document.getElementById("formAutoFillTmdbBtn").addEventListener("click", async (e) => {
+        const title = document.getElementById("formTitle").value.trim();
+        const year = document.getElementById("formYear").value.trim();
+        if (!title) {
+          showToast("Enter a movie title first.");
+          return;
+        }
+        const auth = detectTmdbAuthMode(tmdbSettings.token);
+        if (auth.mode === "none") {
+          openTmdbSettingsModal();
+          showToast("Add your TMDB API Key or Bearer Token first.");
+          return;
+        }
+
+        const btn = e.currentTarget;
+        const candBox = document.getElementById("tmdbCandidatesBox");
+        btn.disabled = true;
+        btn.textContent = "Searching...";
+
+        try {
+          const results = await searchTmdbMovies(title, year);
+          if (results.length === 0) {
+            showToast(`No TMDB matches found for "${title}"`);
+            candBox.classList.remove("visible");
+          } else if (results.length === 1) {
+            const details = await fetchTmdbMovieDetails(results[0].id);
+            applyTmdbDetailsToForm(details);
+          } else {
+            const topMatches = results.slice(0, 5);
+            candBox.innerHTML = `<div style="font-size:11.5px; font-weight:700; color:var(--text-secondary);">Select matching TMDB film:</div>` +
+              topMatches.map(item => {
+                const yr = item.release_date ? item.release_date.slice(0, 4) : "—";
+                const thumb = item.poster_path ? `https://image.tmdb.org/t/p/w92${item.poster_path}` : PLACEHOLDER_SVG;
+                return `
+                  <button type="button" class="tmdb-candidate-item" data-pick-tmdb-id="${item.id}">
+                    <img class="tmdb-candidate-thumb" referrerpolicy="no-referrer" src="${thumb}" alt="" />
+                    <div style="min-width:0; flex:1;">
+                      <div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.title)} (${escapeHtml(yr)})</div>
+                      <div style="font-size:11.5px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.overview || "No overview")}</div>
+                    </div>
+                  </button>
+                `;
+              }).join("");
+            candBox.classList.add("visible");
+          }
+        } catch (err) {
+          showToast(formatTmdbError(err));
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "✨ Auto-Fill from TMDB";
+        }
+      });
+
+      document.getElementById("tmdbCandidatesBox").addEventListener("click", async (e) => {
+        const itemBtn = e.target.closest("[data-pick-tmdb-id]");
+        if (!itemBtn) return;
+        const tmdbId = Number(itemBtn.dataset.pickTmdbId);
+        itemBtn.disabled = true;
+        try {
+          const details = await fetchTmdbMovieDetails(tmdbId);
+          applyTmdbDetailsToForm(details);
+        } catch (err) {
+          showToast(formatTmdbError(err));
+        }
+      });
+
+      // Save Movie Form
+      document.getElementById("movieForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = document.getElementById("formMovieId").value;
+        const title = document.getElementById("formTitle").value.trim();
+        if (!title) return;
+
+        const yearVal = document.getElementById("formYear").value.trim();
+        const year = yearVal ? parseInt(yearVal, 10) : "";
+        const director = document.getElementById("formDirector").value.trim();
+        const genres = document.getElementById("formGenres").value
+          .split(/[;,]/)
+          .map(s => s.trim())
+          .filter(Boolean);
+        const collections = normalizeCollections(document.getElementById("formCollections").value);
+        const watched = document.getElementById("formWatched").checked;
+        const posterUrl = document.getElementById("formPosterUrl").value.trim();
+        const tags = document.getElementById("formTags").value.trim();
+        const tmdbIdVal = document.getElementById("formTmdbId").value.trim();
+        const tmdbId = tmdbIdVal ? Number(tmdbIdVal) : undefined;
+
+        if (id) {
+          const existing = movies.find(m => m.id === id);
+          if (existing) {
+            existing.title = title;
+            existing.year = year;
+            existing.director = director;
+            existing.genres = genres;
+            existing.collections = collections;
+            existing.watched = watched;
+            existing.posterUrl = posterUrl;
+            existing.tags = tags;
+            if (tmdbId) existing.tmdbId = tmdbId;
+          }
+          showToast(`Updated "${title}"`);
+        } else {
+          movies.unshift({
+            id: "mv_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            title,
+            year,
+            genres,
+            collections,
+            director,
+            watched,
+            tags,
+            posterUrl,
+            tmdbId,
+            addedAt: Date.now()
+          });
+          showToast(`Added "${title}"`);
+        }
+
+        saveLibrary();
+        renderMovies();
+        closeModal("movieFormModal");
+      });
+
+      // Delegated Clicks for Watched Badges, Cards & Modals
+      document.addEventListener("click", (e) => {
+        const watchToggle = e.target.closest("[data-toggle-watch-id]");
+        if (watchToggle) {
+          e.stopPropagation();
+          toggleMovieWatched(watchToggle.dataset.toggleWatchId);
+          return;
+        }
+
+        const card = e.target.closest("[data-movie-id]");
+        if (card) {
+          openDetailModal(card.dataset.movieId);
+          return;
+        }
+
+        const closeBtn = e.target.closest("[data-close]");
+        if (closeBtn) {
+          closeModal(closeBtn.dataset.close);
+          return;
+        }
+
+        if (e.target.classList.contains("modal-backdrop")) {
+          e.target.classList.remove("open");
+          return;
+        }
+      });
+
+      // Detail Modal Watched Toggle, Edit & Delete
+      document.getElementById("detailModal").addEventListener("click", (e) => {
+        if (e.target.id === "detailWatchToggleBtn" && currentDetailId) {
+          toggleMovieWatched(currentDetailId);
+          openDetailModal(currentDetailId);
+          return;
+        }
+
+        if (e.target.id === "detailEditBtn" && currentDetailId) {
+          const movie = movies.find(m => m.id === currentDetailId);
+          closeModal("detailModal");
+          if (movie) openMovieFormModal(movie);
+          return;
+        }
+
+        if (e.target.id === "detailDeleteBtn" && currentDetailId) {
+          if (e.target.dataset.armed !== "true") {
+            e.target.dataset.armed = "true";
+            e.target.textContent = "Tap to Confirm";
+            return;
+          }
+          const idx = movies.findIndex(m => m.id === currentDetailId);
+          if (idx !== -1) {
+            const removed = movies.splice(idx, 1)[0];
+            saveLibrary();
+            renderMovies();
+            closeModal("detailModal");
+            showToast(`Deleted "${removed.title}"`);
+          }
+        }
+      });
+
+      // Multi-Format Import & Export (CineVault JSON, CSV, Trakt JSON)
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      document.getElementById("exportJsonBtn").addEventListener("click", () => {
+        const dateStr = new Date().toISOString().slice(0, 10);
+        downloadFile(`cinevault-backup-${dateStr}.json`, JSON.stringify(movies, null, 2), "application/json");
+        showToast(`Exported ${movies.length} movies (JSON)`);
+      });
+
+      document.getElementById("exportCsvBtn").addEventListener("click", () => {
+        const headers = ["title", "year", "genres", "collections", "director", "watched", "tags", "posterUrl", "tmdbId"];
+        const esc = (v) => {
+          const s = String(v ?? "");
+          return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+        const rows = movies.map(m => [
+          m.title,
+          m.year || "",
+          (m.genres || []).join("; "),
+          (m.collections || []).join("; "),
+          m.director || "",
+          m.watched ? "true" : "false",
+          m.tags || "",
+          m.posterUrl || "",
+          m.tmdbId || ""
+        ].map(esc).join(","));
+
+        const dateStr = new Date().toISOString().slice(0, 10);
+        downloadFile(`cinevault-backup-${dateStr}.csv`, [headers.join(","), ...rows].join("\n"), "text/csv;charset=utf-8");
+        showToast(`Exported ${movies.length} movies (CSV)`);
+      });
+
+      function normalizeImportedItem(raw, index) {
+        if (!raw || typeof raw !== "object") return null;
+
+        // Auto-detect Trakt JSON entry (contains nested `movie` object)
+        if (raw.movie && typeof raw.movie === "object" && raw.movie.title) {
+          const tm = raw.movie;
+          const title = String(tm.title || "").trim();
+          if (!title) return null;
+          const year = tm.year && !isNaN(Number(tm.year)) ? Number(tm.year) : "";
+          const tmdbId = tm.ids && tm.ids.tmdb ? Number(tm.ids.tmdb) : undefined;
+          const isWatchedTrakt = Boolean(raw.last_watched_at || raw.plays > 0 || raw.watched);
+
+          return {
+            id: `trakt_${tmdbId || Date.now()}_${index}`,
+            title,
+            year,
+            genres: [],
+            collections: [],
+            director: "",
+            watched: isWatchedTrakt,
+            tags: "",
+            posterUrl: "",
+            tmdbId,
+            addedAt: raw.collected_at ? Date.parse(raw.collected_at) || (Date.now() + index) : (Date.now() + index)
+          };
+        }
+
+        // Standard CineVault JSON or CSV row (gracefully ignores any legacy rating or format fields)
+        const title = String(raw.title || raw.Title || raw.name || raw.Name || "").trim();
+        if (!title) return null;
+
+        const yearRaw = raw.year ?? raw.Year ?? raw.releaseYear ?? "";
+        const year = yearRaw !== "" && !isNaN(Number(yearRaw)) ? Number(yearRaw) : "";
+
+        const genresRaw = raw.genres ?? raw.Genres ?? raw.genre ?? raw.Genre ?? [];
+        const genres = Array.isArray(genresRaw)
+          ? genresRaw.map(g => String(g).trim()).filter(Boolean)
+          : String(genresRaw).split(/[;,]/).map(g => g.trim()).filter(Boolean);
+
+        const collections = normalizeCollections(raw.collections ?? raw.Collections ?? raw.collection ?? raw.Collection ?? []);
+        const director = String(raw.director || raw.Director || "").trim();
+        const watchedRaw = raw.watched ?? raw.Watched ?? false;
+        const watched = typeof watchedRaw === "boolean"
+          ? watchedRaw
+          : ["true", "1", "yes", "watched"].includes(String(watchedRaw).trim().toLowerCase());
+
+        const tagsPart = Array.isArray(raw.tags) ? raw.tags.join(", ") : String(raw.tags || raw.Tags || "").trim();
+        const notesPart = String(raw.notes || raw.Notes || "").trim();
+        const combinedTags = [tagsPart, notesPart].filter(Boolean).join(" — ");
+
+        const posterUrl = String(raw.posterUrl || raw.poster || raw.Poster || raw.image || "").trim();
+        const tmdbIdRaw = raw.tmdbId ?? raw.tmdb_id ?? "";
+        const tmdbId = tmdbIdRaw !== "" && !isNaN(Number(tmdbIdRaw)) ? Number(tmdbIdRaw) : undefined;
+
+        return {
+          id: String(raw.id || `mv_imp_${Date.now()}_${index}`),
+          title,
+          year,
+          genres,
+          collections,
+          director,
+          watched,
+          tags: combinedTags,
+          posterUrl,
+          tmdbId,
+          addedAt: Number(raw.addedAt) || (Date.now() + index)
+        };
+      }
+
+      document.getElementById("importFileInput").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const text = String(ev.target.result || "");
+            const isJson = file.name.toLowerCase().endsWith(".json") || text.trim().startsWith("[") || text.trim().startsWith("{");
+            let rawItems = [];
+
+            if (isJson) {
+              const parsed = JSON.parse(text);
+              rawItems = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.movies) ? parsed.movies : []);
+            } else {
+              const rows = parseCSV(text).filter(r => r.some(c => c.trim() !== ""));
+              if (rows.length < 2) throw new Error("CSV has no data rows");
+              const headers = rows[0].map(h => h.trim());
+              for (let i = 1; i < rows.length; i++) {
+                const obj = {};
+                headers.forEach((h, colIdx) => {
+                  obj[h] = rows[i][colIdx] ?? "";
+                });
+                rawItems.push(obj);
+              }
+            }
+
+            const imported = rawItems
+              .map((item, idx) => normalizeImportedItem(item, idx))
+              .filter(Boolean);
+
+            if (imported.length === 0) {
+              throw new Error("No valid movie records found");
+            }
+
+            const mode = document.getElementById("importModeSelect").value;
+            if (mode === "replace") {
+              movies = imported;
+              showToast(`Replaced catalog with ${movies.length} movies`);
+            } else {
+              const existingByKey = new Map();
+              movies.forEach(m => {
+                existingByKey.set(`${m.title.toLowerCase()}|${m.year || ""}`, m);
+              });
+
+              let addedCount = 0;
+              let enrichedExisting = 0;
+
+              imported.forEach(item => {
+                const key = `${item.title.toLowerCase()}|${item.year || ""}`;
+                const match = existingByKey.get(key);
+                if (match) {
+                  if (!match.director && item.director) match.director = item.director;
+                  if ((!match.genres || match.genres.length === 0) && item.genres.length > 0) match.genres = item.genres;
+                  if ((!match.collections || match.collections.length === 0) && item.collections.length > 0) match.collections = item.collections;
+                  if (!match.watched && item.watched) match.watched = true;
+                  if (!match.posterUrl && item.posterUrl) match.posterUrl = item.posterUrl;
+                  if (!match.tags && item.tags) match.tags = item.tags;
+                  if (!match.tmdbId && item.tmdbId) match.tmdbId = item.tmdbId;
+                  enrichedExisting++;
+                } else {
+                  movies.unshift(item);
+                  existingByKey.set(key, item);
+                  addedCount++;
+                }
+              });
+              showToast(`Merged ${addedCount} new, updated ${enrichedExisting} existing`);
+            }
+
+            saveLibrary();
+            renderMovies();
+            closeModal("dataModal");
+          } catch (err) {
+            showToast(`Import failed: ${err.message}`);
+          }
+          e.target.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      // Escape key closes side drawer and open modals
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeSideDrawer();
+          document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+        }
+      });
+    });
+  </script>
+</body>
+</html>
